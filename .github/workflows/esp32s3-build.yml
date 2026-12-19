@@ -3,8 +3,12 @@ name: ESP32-S3 Build & Test
 on:
   push:
     branches: [ main, master ]
+    tags: [ "v*" ]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   host-tests:
@@ -30,18 +34,72 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Build ESP32-S3 firmware
         uses: espressif/esp-idf-ci-action@v1
         with:
           esp_idf_version: v5.4.1
           target: esp32s3
           path: projects/esp32s3
+      - name: Package firmware binaries and checksums
+        run: |
+          pip install --quiet "esptool>=4.7,<5"
+          mkdir -p dist
+          cp projects/esp32s3/build/CherryDAP.bin dist/
+          cp projects/esp32s3/build/bootloader/bootloader.bin dist/
+          cp projects/esp32s3/build/partition_table/partition-table.bin dist/
+          cp projects/esp32s3/build/flash_args dist/
+          python -m esptool --chip esp32s3 merge_bin \
+            -o dist/CherryDAP-ESP32S3-merged.bin \
+            --flash_mode dio --flash_size 4MB --flash_freq 80m \
+            0x0 dist/bootloader.bin \
+            0x8000 dist/partition-table.bin \
+            0x10000 dist/CherryDAP.bin
+          (cd dist && sha256sum *.bin flash_args > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
       - name: Upload firmware binaries
         uses: actions/upload-artifact@v4
         with:
           name: cherrydap-esp32s3-firmware
-          path: |
-            projects/esp32s3/build/CherryDAP.bin
-            projects/esp32s3/build/bootloader/bootloader.bin
-            projects/esp32s3/build/partition_table/partition-table.bin
-            projects/esp32s3/build/flash_args
+          path: dist/*
+
+  release:
+    runs-on: ubuntu-latest
+    needs: esp32s3-firmware
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - name: Download built firmware artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: cherrydap-esp32s3-firmware
+          path: dist
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat <<'EOF' > release-notes.md
+          ESP32-S3 single-firmware multi-protocol debug & flash probe (**SWD + JTAG + TI cJTAG / CC26xx + Telink SWire / TLSR8xxx + USB2UART**).
+
+          Works on **4 MB / 8 MB / 16 MB ESP32-S3** boards (no PSRAM required; compact `< 1.1 MB` partition layout).
+
+          ### Quick Flash (merged single file / 合并单文件)
+          ```powershell
+          python -m esptool --chip esp32s3 -b 460800 --before default_reset --after hard_reset write_flash --flash_mode dio --flash_size detect --flash_freq 80m 0x0 CherryDAP-ESP32S3-merged.bin
+          ```
+
+          ### Quick Flash (separate files / 分文件)
+          ```powershell
+          python -m esptool --chip esp32s3 -b 460800 --before default_reset --after hard_reset write_flash --flash_mode dio --flash_size detect --flash_freq 80m 0x0 bootloader.bin 0x8000 partition-table.bin 0x10000 CherryDAP.bin
+          ```
+
+          Verify downloads with `SHA256SUMS.txt`. Host tools & docs are in the repository (`tools/`, `README.md`, `README_en.md`).
+          EOF
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "ESP32-S3 CherryDAP $GITHUB_REF_NAME" \
+            --notes-file release-notes.md \
+            dist/*
