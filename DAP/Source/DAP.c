@@ -648,7 +648,7 @@ static uint32_t DAP_JTAG_Configure(const uint8_t *request, uint8_t *response) {
 //             number of bytes in request (upper 16 bits)
 static uint32_t DAP_JTAG_IDCode(const uint8_t *request, uint8_t *response) {
 #if (DAP_JTAG != 0)
-  uint32_t data;
+  uint32_t data = 0;
 
   if ((DAP_Data.debug_port != DAP_PORT_JTAG) && (DAP_Data.debug_port != DAP_PORT_CJTAG)) {
     goto id_error;
@@ -990,6 +990,19 @@ end:
 //   return:   number of bytes in response (lower 16 bits)
 //             number of bytes in request (upper 16 bits)
 #if ((DAP_JTAG != 0) || (DAP_CJTAG != 0))
+static void DAP_JTAG_SelectIR(uint32_t ir) {
+#if (DAP_JTAG != 0)
+  if (DAP_Data.debug_port == DAP_PORT_JTAG) {
+    JTAG_IR(ir);
+  }
+#endif
+#if (DAP_CJTAG != 0)
+  if (DAP_Data.debug_port == DAP_PORT_CJTAG) {
+    CJTAG_IR(ir);
+  }
+#endif
+}
+
 static uint32_t DAP_JTAG_Transfer(const uint8_t *request, uint8_t *response) {
   const
   uint8_t  *request_head;
@@ -1219,7 +1232,7 @@ static uint32_t DAP_JTAG_Transfer(const uint8_t *request, uint8_t *response) {
         // Select JTAG chain
         if (ir != JTAG_DPACC) {
           ir = JTAG_DPACC;
-          JTAG_IR(ir);
+          DAP_JTAG_SelectIR(ir);
         }
         // Read previous data
         retry = DAP_Data.transfer.retry_count;
@@ -1259,7 +1272,7 @@ static uint32_t DAP_JTAG_Transfer(const uint8_t *request, uint8_t *response) {
         // Select JTAG chain
         if (ir != request_ir) {
           ir = request_ir;
-          JTAG_IR(ir);
+          DAP_JTAG_SelectIR(ir);
         }
         // Write DP/AP register
         retry = DAP_Data.transfer.retry_count;
@@ -1315,7 +1328,7 @@ static uint32_t DAP_JTAG_Transfer(const uint8_t *request, uint8_t *response) {
     // Select JTAG chain
     if (ir != JTAG_DPACC) {
       ir = JTAG_DPACC;
-      JTAG_IR(ir);
+      DAP_JTAG_SelectIR(ir);
     }
     if (post_read) {
       // Read previous data

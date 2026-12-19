@@ -26,3 +26,9 @@
 build
 .DS_Store
 .idea
+__pycache__/
+*.pyc
+*.pyo
+*.exe
+backups/
+original*.bin

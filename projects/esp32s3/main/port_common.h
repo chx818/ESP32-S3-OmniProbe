@@ -37,10 +37,12 @@
 #define DEV_UART0_RX                GPIO_NUM_3
 #define RX_BUF_SIZE                 1024
 
-#define DAP_CPU_CLOCK 0U
+#define DAP_CPU_CLOCK (CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ * 1000000U)
 
 void dap_platform_init(void);
 void dap_gpio_init(void);
+void PORT_CJTAG_SETUP(void);
+uint32_t ESP32S3_GPIO_Snapshot(uint8_t *response);
 
 void set_led_connect(uint32_t bit);
 void set_led_running(uint32_t bit);

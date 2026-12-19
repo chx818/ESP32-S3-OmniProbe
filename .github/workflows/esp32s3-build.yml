@@ -1,0 +1,47 @@
+name: ESP32-S3 Build & Test
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install host test dependencies
+        run: pip install -r tools/requirements.txt
+      - name: Run Python unit tests
+        run: python -B -m unittest discover -s tests -v
+      - name: Compile and run C SWire protocol test
+        run: |
+          gcc -std=c11 -Wall -Werror -Iprojects/esp32s3/main/swire tests/swire.c projects/esp32s3/main/swire/protocol.c -o swire-test
+          ./swire-test
+
+  esp32s3-firmware:
+    runs-on: ubuntu-latest
+    needs: host-tests
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Build ESP32-S3 firmware
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.4.1
+          target: esp32s3
+          path: projects/esp32s3
+      - name: Upload firmware binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: cherrydap-esp32s3-firmware
+          path: |
+            projects/esp32s3/build/CherryDAP.bin
+            projects/esp32s3/build/bootloader/bootloader.bin
+            projects/esp32s3/build/partition_table/partition-table.bin
+            projects/esp32s3/build/flash_args

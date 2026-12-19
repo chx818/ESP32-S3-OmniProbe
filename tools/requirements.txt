@@ -1,0 +1,6 @@
+# Host script dependencies for tools/
+pyusb
+libusb-package
+
+# Optional: needed for tools/dap_check.py and CMSIS-DAP debugging
+# pyocd

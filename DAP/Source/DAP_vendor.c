@@ -91,7 +91,11 @@ uint32_t DAP_ProcessVendorCommand(const uint8_t *request, uint8_t *response) {
     case ID_DAP_Vendor28: break;
     case ID_DAP_Vendor29: break;
     case ID_DAP_Vendor30: break;
-    case ID_DAP_Vendor31: break;
+    case ID_DAP_Vendor31:
+#ifdef DAP_GPIO_SNAPSHOT
+      num += DAP_GPIO_SNAPSHOT(response);
+#endif
+      break;
   }
 
   return (num);

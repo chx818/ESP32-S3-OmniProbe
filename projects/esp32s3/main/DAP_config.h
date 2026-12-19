@@ -78,6 +78,8 @@ This information includes:
 /// Indicate that JTAG communication mode is available at the Debug Port.
 /// This information is returned by the command \ref DAP_Info as part of <b>Capabilities</b>.
 #define DAP_JTAG 1 ///< JTAG Mode: 1 = available, 0 = not available.
+#define DAP_CJTAG 1 ///< CJTAG Mode: 1 = available, 0 = not available.
+#define DAP_GPIO_SNAPSHOT ESP32S3_GPIO_Snapshot
 
 /// Configure maximum number of JTAG devices on the scan chain connected to the Debug Access Port.
 /// This setting impacts the RAM requirements of the Debug Unit. Valid range is 1 .. 255.
@@ -287,8 +289,9 @@ __STATIC_INLINE uint8_t DAP_GetTargetBoardNameString(char *str)
 */
 __STATIC_INLINE uint8_t DAP_GetProductFirmwareVersionString(char *str)
 {
-    (void)str;
-    return (0U);
+    static const char version[] = "esp32s3-multiprotocol-1.0.0";
+    memcpy(str, version, sizeof(version));
+    return sizeof(version);
 }
 
 
@@ -371,6 +374,7 @@ __STATIC_INLINE void PORT_OFF(void)
     gpio_set_mode(PIN_SWDIO_TMS, GPIO_INPUT_PP_MODE);
     gpio_set_mode(PIN_SWCLK_TCK, GPIO_INPUT_PP_MODE);
     gpio_set_mode(PIN_TDI, GPIO_INPUT_PP_MODE);
+    gpio_set_mode(PIN_nRESET, GPIO_INPUT_PP_MODE);
 }
 
 // SWCLK/TCK I/O pin -------------------------------------
@@ -529,7 +533,8 @@ __STATIC_INLINE void PIN_nRESET_OUT(uint32_t bit)
 {
     if ((bit & 1U) == 0U) {
         gpio_write(PIN_nRESET, 0U);
-        gpio_set_mode(PIN_nRESET, GPIO_OUTPUT_MODE);
+        gpio_set_pull_mode(PIN_nRESET, GPIO_PULLUP_ONLY);
+        gpio_set_direction(PIN_nRESET, GPIO_MODE_INPUT_OUTPUT_OD);
     } else {
         gpio_set_mode(PIN_nRESET, GPIO_INPUT_PP_MODE);
     }
@@ -617,6 +622,17 @@ Status LEDs. In detail the operation of Hardware I/O and LED pins are enabled an
 */
 __STATIC_INLINE void DAP_SETUP(void)
 {
+    /* Select GPIO routing explicitly; direction alone does not select the mux. */
+    const gpio_config_t io = {
+        .pin_bit_mask = (1ULL << PIN_SWCLK_TCK) | (1ULL << PIN_SWDIO_TMS) |
+                        (1ULL << PIN_TDI) | (1ULL << PIN_TDO) |
+                        (1ULL << PIN_nRESET),
+        .mode = GPIO_MODE_INPUT,
+        .pull_up_en = GPIO_PULLUP_ENABLE,
+        .pull_down_en = GPIO_PULLDOWN_DISABLE,
+        .intr_type = GPIO_INTR_DISABLE,
+    };
+    ESP_ERROR_CHECK(gpio_config(&io));
 }
 
 /** Reset Target Device with custom specific I/O pin or command sequence.

@@ -1,4 +1,8 @@
 #include "dap_main.h"
+#if CHERRYDAP_SWIRE
+#include "swire.h"
+static uint16_t request_bytes[DAP_PACKET_COUNT];
+#endif
 
 #define CMSIS_DAP_INTERFACE_SIZE (9 + 7 + 7)
 #define CUSTOM_HID_LEN           (9 + 9 + 7 + 7)
@@ -379,6 +383,9 @@ void usbd_event_handler(uint8_t busid, uint8_t event)
 void dap_out_callback(uint8_t busid, uint8_t ep, uint32_t nbytes)
 {
     (void)busid;
+#if CHERRYDAP_SWIRE
+    request_bytes[USB_RequestIndexI] = nbytes;
+#endif
     if (USB_Request[USB_RequestIndexI][0] == ID_DAP_TransferAbort) {
         DAP_TransferAbort = 1U;
     } else {
@@ -565,8 +572,21 @@ void chry_dap_handle(void)
         }
 
         // Execute DAP Command (process request and prepare response)
-        USB_RespSize[USB_ResponseIndexI] =
-            (uint16_t)DAP_ExecuteCommand(USB_Request[USB_RequestIndexO], USB_Response[USB_ResponseIndexI]);
+#if CHERRYDAP_SWIRE
+        // Standalone vendor packets only. DAP_ExecuteCommand lacks the USB length.
+        if (request_bytes[USB_RequestIndexO] &&
+            USB_Request[USB_RequestIndexO][0] == ID_DAP_Vendor30) {
+            USB_RespSize[USB_ResponseIndexI] = swire_command(
+                USB_Request[USB_RequestIndexO], request_bytes[USB_RequestIndexO],
+                USB_Response[USB_ResponseIndexI], DAP_Data.debug_port != DAP_PORT_DISABLED);
+        } else {
+            swire_release();
+#else
+        {
+#endif
+            USB_RespSize[USB_ResponseIndexI] =
+                (uint16_t)DAP_ExecuteCommand(USB_Request[USB_RequestIndexO], USB_Response[USB_ResponseIndexI]);
+        }
 
         // Update Request Index and Count
         USB_RequestIndexO++;

@@ -1,23 +1,108 @@
-# CherryDAP
+# CherryDAP ESP32-S3 多协议调试烧录探针
 
-CherryDAP is a DAPLink template based on [CherryUSB](https://github.com/sakumisu/CherryUSB) and [ARMmbed DAPLink](https://github.com/ARMmbed/DAPLink).
+**中文** | [English](README_en.md)
 
-# Feature
+> A single-firmware **ESP32-S3** multi-protocol probe supporting ARM SWD, JTAG, TI cJTAG (CC26xx), Telink SWire (TLSR8xxx), and USB-to-UART, with bundled host tools (no OpenOCD or XDS110 required). See [README_en.md](README_en.md) for the English version.
 
-- CMSIS DAP version 2.1, only support winusb
-- Support SWD + JTAG + CJTAG
-- Support USB2UART
-- Support webusb
-- Support custom hid
+随便找一块 **ESP32-S3** 开发板（4 MB / 8 MB / 16 MB Flash，无需 PSRAM），刷入本仓库的同一份固件，即可同时提供 **ARM SWD**、**标准 JTAG**、**TI cJTAG（CC26xx）**、**Telink SWire（TLSR8xxx）** 和 **USB 转串口（CDC）**；配套主机工具开箱即用，无需另装 OpenOCD 或购买 XDS110。
 
-![cherrydap1](./assets/cherrydap1.png)
-![cherrydap2](./assets/cherrydap2.png)
-![ses_debug_hpm](./assets/ses_debug_hpm.png)
-![cherrydap3](./assets/cherrydap3.png)
+本项目基于上游 [CherryDAP](https://github.com/cherry-embedded/CherryDAP)（CMSIS-DAP v2.1，WinUSB）、[CherryUSB](https://github.com/sakumisu/CherryUSB) 与 [ARMmbed DAPLink](https://github.com/ARMmbed/DAPLink) 扩展整理。
 
-# Projects
+## 功能与实测状态
 
-- [bl616](projects/bl616/README.md)
-- [esp32s3](projects/esp32s3/README.md)
-- [HSLink-Lite](projects/HSLink-Lite/README.md)
-- [HSLink-Pro](projects/HSLink-Pro/README.md)
+| 协议 / 功能 | ESP32-S3 引脚 | 状态 |
+| --- | --- | --- |
+| **CMSIS-DAP v2.1**（WinUSB，`0D28:0204`） | 原生 USB | 已在 ESP32-S3 实测通过 |
+| **SWD**（默认端口） | `GPIO16`（SWDIO）、`GPIO17`（SWCLK） | 已验证探针连接 |
+| **标准 JTAG** | `GPIO16`（TMS）、`GPIO17`（TCK）、`GPIO15`（TDI）、`GPIO7`（TDO） | 已验证探针连接 |
+| **TI cJTAG（OScan1）/ CC26xx** | `GPIO16`（TMSC）、`GPIO17`（TCKC）、`GPIO6`（nRESET） | 通用 `DAP_JTAG_Sequence` 路径已在 CC2640R2F 实测通过（ICEPick/DAP/WUC 擦除、全片读回、TI SRAM Loader 烧录）；`DAP_Transfer` 分发修复已编译，待上板复测 |
+| **Telink SWire / TLSR8359** | `GPIO8`（SWS）、`GPIO6`（nRESET） | 已在 TLSR8359F512ET32 实测回环、空载超时、端口互斥、自动复位、停机、ID 读取（`0x5562`/`0x01`）、绝对地址 512 KiB Flash 读取、擦除、写入与回读校验（支持 `flash --unlock-protect` 临时解除并自动恢复易失性写保护） |
+| **USB 转串口（CDC）** | `GPIO4`（TX）、`GPIO5`（RX） | 已验证枚举并打开 |
+| 只读 GPIO 快照（`0x9F`） | — | 已验证 |
+| SWO / MSC 拖放烧录 / `RESET_TARGET` / 官方 Telink BDT | — | 未实现（复位使用 `nRESET` 引脚） |
+
+> **安全提示**：所有 IO 均为 **3.3 V** 电平。接线前务必共地（GND）并确认目标板电平兼容；`GPIO6`（`nRESET`）为多协议共用复位线，**切勿同时连接两个目标板**。
+
+## 快速上手
+
+### 1. 给 ESP32-S3 刷入探针固件
+
+固件采用精简分区表（`projects/esp32s3/partitions.csv`，总占用 `< 1.1 MB`），直接适配常见 **4 MB / 8 MB / 16 MB** ESP32-S3（2 MB 配合 `--flash_size detect` 也可装下）。
+
+**方式 A — 直接刷写 CI 产物**：从 GitHub Actions 下载 `cherrydap-esp32s3-firmware` 压缩包，解压后执行：
+
+```powershell
+python -m esptool --chip esp32s3 -b 460800 --before default_reset --after hard_reset write_flash --flash_mode dio --flash_size detect --flash_freq 80m 0x0 bootloader.bin 0x8000 partition-table.bin 0x10000 CherryDAP.bin
+```
+
+**方式 B — 源码编译**（需要 ESP-IDF 5.4.x，实测 5.4.1；Windows 下请保持仓库在纯英文路径）：
+
+```powershell
+cd projects/esp32s3
+idf.py -p <PORT> build flash
+```
+
+### 2. 安装主机端依赖
+
+```powershell
+pip install -r tools/requirements.txt
+```
+
+### 3. 诊断与烧录 TI CC26xx（cJTAG，无需 OpenOCD）
+
+已内置源自 OpenOCD 的 TI BSD-3-Clause SRAM Flash Loader（`tools/loaders/cc26x0_algo.inc`）：
+
+```powershell
+python tools/cjtag_diagnose.py --read-id
+python tools/cc26xx_flash.py info
+python tools/cc26xx_flash.py backup original-cc2640.bin
+python tools/cc26xx_flash.py flash firmware.bin
+python tools/cc26xx_flash.py verify firmware.bin
+```
+
+接线、WUC 整片擦除与完整说明见 [docs/ESP32S3-CC26xx.md](docs/ESP32S3-CC26xx.md)。
+
+### 4. 读取与烧录 Telink TLSR8xxx（SWire）
+
+```powershell
+python tools/telink_sws.py info
+python tools/telink_sws.py --reset id
+python tools/telink_sws.py --reset backup original.bin
+python tools/telink_sws.py --reset verify original.bin
+```
+
+接线、绝对地址读取修复及擦写安全校验见 [docs/ESP32S3-SWire.md](docs/ESP32S3-SWire.md)。
+
+### 5. 通用 CMSIS-DAP 自检
+
+```powershell
+python tools/dap_raw_probe.py
+python tools/dap_check.py   # 需要可选依赖 pyocd
+```
+
+## 离线单元测试
+
+```powershell
+python -B -m unittest discover -s tests -v
+gcc -std=c11 -Wall -Werror -Iprojects/esp32s3/main/swire tests/swire.c projects/esp32s3/main/swire/protocol.c -o swire-test.exe
+.\swire-test.exe
+```
+
+## 目录结构
+
+- `projects/esp32s3/` — ESP32-S3 探针固件（`cjtag/`、`swire/`、`partitions.csv`、`sdkconfig.defaults`）
+- `tools/` — 主机端工具（`cjtag_diagnose.py`、`cjtag_target.py`、`cc26xx_flash.py`、`telink_sws.py`、`dap_check.py`、`dap_raw_probe.py`、`loaders/cc26x0_algo.inc`）
+- `tests/` — Python 与 C 离线单元测试
+- `docs/` — [使用指南](docs/ESP32S3-Guide.md)、[CC26xx 指南](docs/ESP32S3-CC26xx.md)、[SWire 指南](docs/ESP32S3-SWire.md)
+- `.github/workflows/esp32s3-build.yml` — 自动测试与 ESP32-S3 固件构建
+- 保留未动的上游其他板卡工程：[bl616](projects/bl616/README.md)、[HSLink-Lite](projects/HSLink-Lite/README.md)、[HSLink-Pro](projects/HSLink-Pro/README.md)
+
+## 许可证与致谢
+
+本仓库包含宽松许可的上游组件，以及采用 **`GPL-3.0-or-later`** 许可的新增代码（`Apache-2.0` 与 `BSD-3-Clause` 均兼容 `GPL-3.0-or-later`；合并后的固件二进制按 `GPL-3.0-or-later` 条款分发）：
+
+- **Apache-2.0**（[LICENSE](LICENSE)）：上游 CherryDAP、CherryUSB、CherryRB 与 ARMmbed `DAP/`
+- **BSD-3-Clause**：`projects/esp32s3/main/cjtag/CJTAG_DP.c/.h`（`Copyright (c) 2025 runcheng,lu`）、`tools/loaders/cc26x0_algo.inc`（`Copyright (c) 2017-2018 Texas Instruments Incorporated`）
+- **GPL-3.0-or-later**（[LICENSE-GPL-3.0](LICENSE-GPL-3.0)）：`projects/esp32s3/main/swire/*`、`projects/esp32s3/main/cjtag/gpio_snapshot.c`、`tools/*.py`、`tests/*`
+
+完整版权矩阵与协议参考来源见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。本项目不宣称原创 cJTAG 或 Telink SWire 协议。

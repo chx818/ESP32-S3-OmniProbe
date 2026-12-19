@@ -8,6 +8,7 @@
 #include "esp_check.h"
 #include "dap_main.h"
 #include "usb2uart.h"
+#include "swire.h"
 #include "usbd_core.h"
 #include "usbd_cdc.h"
 
@@ -16,6 +17,7 @@ void app_main() {
     chry_dap_init(0, ESP_USBD_BASE);
     while (1) {
         chry_dap_handle();
+        swire_poll();
         chry_dap_usb2uart_handle();
     }
 }

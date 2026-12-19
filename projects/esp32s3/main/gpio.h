@@ -19,11 +19,13 @@ static inline void gpio_set_mode(uint32_t pin, uint32_t mode)
 {
     if (mode == GPIO_INPUT_MODE)
     {
-        gpio_set_direction(pin,  GPIO_MODE_INPUT);
+        gpio_set_pull_mode(pin, GPIO_FLOATING);
+        gpio_set_direction(pin, GPIO_MODE_INPUT);
     }
     else if (mode == GPIO_OUTPUT_MODE)
     {
-        gpio_set_direction(pin, GPIO_MODE_OUTPUT);
+        /* Keep the input buffer enabled for DAP_SWJ_Pins readback. */
+        gpio_set_direction(pin, GPIO_MODE_INPUT_OUTPUT);
     }
     else if (mode == GPIO_INPUT_PP_MODE)
     {
