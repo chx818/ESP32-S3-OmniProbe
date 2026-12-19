@@ -84,6 +84,15 @@ python tools/dap_raw_probe.py
 python tools/dap_check.py   # 需要可选依赖 pyocd
 ```
 
+## 常见用例
+
+完整的从零操作步骤、预期输出与报错速查表见 **[docs/ESP32S3-Examples.md](docs/ESP32S3-Examples.md)**，涵盖：
+
+1. **全新 ESP32-S3 刷机与无目标板自检**（`esptool` + `dap_raw_probe.py`）
+2. **TI CC2640R2F 备份 / 烧录 / 校验**（含 `0x00040102` 整片擦除排错）
+3. **Telink TLSR8359 备份 / `--unlock-protect` 解锁写保护烧录 / 校验**
+4. **普通 ARM SWD（pyOCD / OpenOCD）与 USB 转串口 CDC**
+
 ## 离线单元测试
 
 ```powershell

@@ -82,6 +82,15 @@ python tools/dap_raw_probe.py
 python tools/dap_check.py   # requires optional pyocd
 ```
 
+## Common Examples
+
+Step-by-step copy-paste workflows, expected outputs, and a troubleshooting table are available in **[docs/ESP32S3-Examples.md](docs/ESP32S3-Examples.md)** (Chinese):
+
+1. **Fresh ESP32-S3 probe flash & targetless self-test** (`esptool` + `dap_raw_probe.py`)
+2. **TI CC2640R2F backup / flash / verify** (including `0x00040102` WUC erase fallback)
+3. **Telink TLSR8359 backup / `--unlock-protect` flash / verify**
+4. **Standard ARM SWD (pyOCD / OpenOCD) & USB-UART CDC**
+
 ## Offline Tests
 
 ```powershell
