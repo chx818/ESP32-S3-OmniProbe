@@ -9,6 +9,7 @@
 #include "dap_main.h"
 #include "usb2uart.h"
 #include "swire.h"
+#include "ccdebug.h"
 #include "usbd_core.h"
 #include "usbd_cdc.h"
 
@@ -18,6 +19,7 @@ void app_main() {
     while (1) {
         chry_dap_handle();
         swire_poll();
+        ccdebug_poll();
         chry_dap_usb2uart_handle();
     }
 }

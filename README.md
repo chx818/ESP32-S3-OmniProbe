@@ -14,6 +14,7 @@
 | --- | --- | --- |
 | **CMSIS-DAP v2.1**（WinUSB，`0D28:0204`） | 原生 USB | 已在 ESP32-S3 实测通过 |
 | **SWD**（默认端口） | `GPIO16`（SWDIO）、`GPIO17`（SWCLK） | 已验证探针连接 |
+| [TI CC Debug / CC2510](docs/CC2510.md) | `GPIO16`（P2_1 / DD）、`GPIO17`（P2_2 / DC）、`GPIO6`（RESET_N） | GU440 F32 已实测识别、按页编程及全片回读校验，使用 --drive-reset |
 | **标准 JTAG** | `GPIO16`（TMS）、`GPIO17`（TCK）、`GPIO15`（TDI）、`GPIO7`（TDO） | 已验证探针连接 |
 | **TI cJTAG（OScan1）/ CC26xx** | `GPIO16`（TMSC）、`GPIO17`（TCKC）、`GPIO6`（nRESET） | 通用 `DAP_JTAG_Sequence` 路径已在 CC2640R2F 实测通过（ICEPick/DAP/WUC 擦除、全片读回、TI SRAM Loader 烧录）；`DAP_Transfer` 分发修复已编译，待上板复测 |
 | **Telink SWire / TLSR8359** | `GPIO8`（SWS）、`GPIO6`（nRESET） | 已在 TLSR8359F512ET32 实测回环、空载超时、端口互斥、自动复位、停机、ID 读取（`0x5562`/`0x01`）、绝对地址 512 KiB Flash 读取、擦除、写入与回读校验（支持 `flash --unlock-protect` 临时解除并自动恢复易失性写保护） |
@@ -103,10 +104,10 @@ gcc -std=c11 -Wall -Werror -Iprojects/esp32s3/main/swire tests/swire.c projects/
 
 ## 目录结构
 
-- `projects/esp32s3/` — ESP32-S3 探针固件（`cjtag/`、`swire/`、`partitions.csv`、`sdkconfig.defaults`）
-- `tools/` — 主机端工具（`cjtag_diagnose.py`、`cjtag_target.py`、`cc26xx_flash.py`、`telink_sws.py`、`dap_check.py`、`dap_raw_probe.py`、`loaders/cc26x0_algo.inc`）
+- `projects/esp32s3/` — ESP32-S3 探针固件（`cjtag/`、`ccdebug/`、`swire/`、`partitions.csv`、`sdkconfig.defaults`）
+- `tools/` — 主机端工具（`cjtag_diagnose.py`、`cjtag_target.py`、`cc26xx_flash.py`、`cc2510.py`、`telink_sws.py`、`dap_check.py`、`dap_raw_probe.py`、`loaders/cc26x0_algo.inc`）
 - `tests/` — Python 与 C 离线单元测试
-- `docs/` — [使用指南](docs/ESP32S3-Guide.md)、[CC26xx 指南](docs/ESP32S3-CC26xx.md)、[SWire 指南](docs/ESP32S3-SWire.md)
+- `docs/` — [使用指南](docs/ESP32S3-Guide.md)、[CC26xx 指南](docs/ESP32S3-CC26xx.md)、[CC2510 指南](docs/CC2510.md)、[SWire 指南](docs/ESP32S3-SWire.md)
 - `.github/workflows/esp32s3-build.yml` — 自动测试与 ESP32-S3 固件构建
 - 保留未动的上游其他板卡工程：[bl616](projects/bl616/README.md)、[HSLink-Lite](projects/HSLink-Lite/README.md)、[HSLink-Pro](projects/HSLink-Pro/README.md)
 
@@ -116,6 +117,6 @@ gcc -std=c11 -Wall -Werror -Iprojects/esp32s3/main/swire tests/swire.c projects/
 
 - **Apache-2.0**（[LICENSE](LICENSE)）：上游 CherryDAP、CherryUSB、CherryRB 与 ARMmbed `DAP/`
 - **BSD-3-Clause**：`projects/esp32s3/main/cjtag/CJTAG_DP.c/.h`（`Copyright (c) 2025 runcheng,lu`）、`tools/loaders/cc26x0_algo.inc`（`Copyright (c) 2017-2018 Texas Instruments Incorporated`）
-- **GPL-3.0-or-later**（[LICENSE-GPL-3.0](LICENSE-GPL-3.0)）：`projects/esp32s3/main/swire/*`、`projects/esp32s3/main/cjtag/gpio_snapshot.c`、`tools/*.py`、`tests/*`
+- **GPL-3.0-or-later**（[LICENSE-GPL-3.0](LICENSE-GPL-3.0)）：`projects/esp32s3/main/ccdebug/*`、`projects/esp32s3/main/swire/*`、`projects/esp32s3/main/cjtag/gpio_snapshot.c`、`tools/*.py`、`tests/*`
 
 完整版权矩阵与协议参考来源见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。本项目不宣称原创 cJTAG 或 Telink SWire 协议。

@@ -21,9 +21,11 @@ original copyright and license notice.
 | `projects/esp32s3/main/cjtag/CJTAG_DP.c`, `CJTAG_DP.h` | `BSD-3-Clause` | Copyright (c) 2025 `runcheng,lu`; ported from `projects/HSLink-Lite/CJTAG_DP/` |
 | `tools/loaders/cc26x0_algo.inc` | `BSD-3-Clause` | Copyright (c) 2017-2018 Texas Instruments Incorporated; prebuilt from OpenOCD `contrib/loaders/flash/cc26xx/` |
 | `projects/HSLink-Pro/third_party_components/*` | Various | See `.gitmodules` and each submodule's own `LICENSE` |
-| New additions (`projects/esp32s3/main/swire/*`, `projects/esp32s3/main/cjtag/gpio_snapshot.c`, `tools/*`, `tests/*`) | `GPL-3.0-or-later` | See [LICENSE-GPL-3.0](LICENSE-GPL-3.0) |
+| New additions (`projects/esp32s3/main/ccdebug/*`, `projects/esp32s3/main/swire/*`, `projects/esp32s3/main/cjtag/gpio_snapshot.c`, `tools/*`, `tests/*`) | `GPL-3.0-or-later` | See [LICENSE-GPL-3.0](LICENSE-GPL-3.0) |
 
 ## Protocol References
+
+- **TI SWRS055G** (section 11) & **SWRA124** (CC2510 CC Debug protocol reference)
 
 - **pvvx/TLSRPGM** (`TelinkSWire` protocol description)
 - **pvvx/TlsrComSwireWriter** (`TLSR825xComFlasher.py`)

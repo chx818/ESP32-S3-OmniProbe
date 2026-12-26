@@ -21,7 +21,7 @@ static void uart_event_task(void *pvParameters)
 {
     ESP_LOGI(TAG, "uart_event_task start", EX_UART_NUM);
     uart_event_t event;
-    size_t buffered_size;
+    size_t buffered_size = 0;
     uint8_t* dtmp = (uint8_t*) malloc(RD_BUF_SIZE);
     if (!dtmp) {
         ESP_LOGE(TAG, "Failed to allocate buffer");
@@ -29,12 +29,17 @@ static void uart_event_task(void *pvParameters)
         return;
     }
     for (;;) {
-        uart_get_buffered_data_len(UART_NUM_1, &buffered_size);
-        if (buffered_size > 0)
+        if (usb_device_is_configured(0) &&
+            uart_get_buffered_data_len(EX_UART_NUM, &buffered_size) == ESP_OK && buffered_size)
         {
-            bzero(dtmp, RD_BUF_SIZE);
-            uart_read_bytes(EX_UART_NUM, dtmp, buffered_size, 20 / portTICK_PERIOD_MS); 
-            usbd_ep_start_write(0, CDC_IN_EP, (uint8_t *)dtmp, buffered_size);
+            size_t room = chry_ringbuffer_get_free(&g_uartrx);
+            if (buffered_size > room) buffered_size = room;
+            if (buffered_size > RD_BUF_SIZE) buffered_size = RD_BUF_SIZE;
+            // Only the DAP main loop owns the asynchronous CDC endpoint.
+            if (buffered_size) {
+                int n = uart_read_bytes(EX_UART_NUM, dtmp, buffered_size, 0);
+                if (n > 0) chry_ringbuffer_write(&g_uartrx, dtmp, n);
+            }
             // ESP_LOGI(TAG, "[UART DATA]: %d: '%s'", buffered_size, dtmp);
             // if (buffered_size < 256)
             //     ESP_LOG_BUFFER_HEXDUMP(TAG, dtmp, buffered_size, ESP_LOG_INFO);
@@ -139,7 +144,7 @@ static volatile bool lock = 0;
 
 void chry_dap_usb2uart_uart_config_callback(struct cdc_line_coding *line_coding)
 {
-    uart_config_t uart_config;
+    uart_config_t uart_config = {0};
 
     uart_config.flags.allow_pd = 0;
     uart_config.flags.backup_before_sleep = 0;
@@ -157,6 +162,8 @@ void chry_dap_usb2uart_uart_config_callback(struct cdc_line_coding *line_coding)
     USB_LOG_INFO("config uart, data bit %d bDataBits %d\r\n", uart_config.data_bits, line_coding->bDataBits);
     uart_param_config(UART_NUM_1, &uart_config);
     uart_set_pin(UART_NUM_1, DAP_UART_TX, DAP_UART_RX, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
+    // Keep an unconnected RX at UART idle instead of picking up mains hum.
+    gpio_set_pull_mode(DAP_UART_RX, GPIO_PULLUP_ONLY);
     if (!uart_is_driver_installed(UART_NUM_1))
         uart_driver_install(UART_NUM_1, CONFIG_UARTRX_RINGBUF_SIZE, CONFIG_USBRX_RINGBUF_SIZE, 20, &uart0_queue, 0);
     //Set uart pattern detect function.

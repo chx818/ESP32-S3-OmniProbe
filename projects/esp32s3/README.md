@@ -10,6 +10,7 @@ Single-firmware multi-protocol debug probe for ESP32-S3 based on CherryDAP (CMSI
 | SWD (default port) | `DAP/Source/SW_DP.c` | Probe connect verified |
 | Standard JTAG | `DAP/Source/JTAG_DP.c` | Probe connect verified |
 | cJTAG (OScan1) + TI CC26xx | `main/cjtag/CJTAG_DP.c`, `tools/cjtag_*.py`, `tools/cc26xx_flash.py` | Generic `DAP_JTAG_Sequence` path verified on CC2640R2F (ICEPick/DAP/WUC chip erase, full readback, SRAM loader flashing); `DAP_Transfer` dispatch fix compiled, pending re-verification on target hardware |
+| TI CC Debug / CC2510 | `main/ccdebug/`, `tools/cc2510.py` | Verified on GU440 (`CC2510F32`, `0x8104`) for ID/lock refresh, chip erase, F32 page programming, and full 32 KiB readback using `--drive-reset` |
 | USB2UART (CDC) | `main/usb2uart.c` | Serial port enumerates and opens |
 | Telink SWire (RMT) | `main/swire/`, `tools/telink_sws.py` | Verified on `TLSR8359F512ET32` for loopback, empty timeout, port exclusion, auto-reset, halt, ID read (`0x5562` / `0x01`), absolute-address 512 KiB Flash read, erase, write, and readback verification (supports `flash --unlock-protect` for volatile BP unlock & restore) |
 | Read-only GPIO snapshot | `main/cjtag/gpio_snapshot.c` (`0x9F`) | Verified |
@@ -70,5 +71,6 @@ gcc -std=c11 -Wall -Werror -Iprojects/esp32s3/main/swire tests/swire.c projects/
 
 - [ESP32-S3 Usage Guide (中文)](../../docs/ESP32S3-Guide.md)
 - [ESP32-S3 TI CC26xx cJTAG Guide (中文)](../../docs/ESP32S3-CC26xx.md)
+- [ESP32-S3 TI CC2510 CC Debug Guide (中文)](../../docs/CC2510.md)
 - [ESP32-S3 Telink SWire Guide (中文)](../../docs/ESP32S3-SWire.md)
 - [Third-Party Notices](../../THIRD_PARTY_NOTICES.md)

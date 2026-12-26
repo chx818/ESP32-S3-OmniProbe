@@ -12,6 +12,7 @@ Built on upstream [CherryDAP](https://github.com/cherry-embedded/CherryDAP) (CMS
 | --- | --- | --- |
 | **CMSIS-DAP v2.1** (WinUSB, `0D28:0204`) | Native USB | Verified on ESP32-S3 |
 | **SWD** (default port) | `GPIO16` (SWDIO), `GPIO17` (SWCLK) | Probe connect verified |
+| TI CC Debug / CC2510 | `GPIO16` (P2_1 / DD), `GPIO17` (P2_2 / DC), `GPIO6` (RESET_N) | ID and lock status verified on GU440 via `python tools/cc2510.py id --drive-reset` (dedicated 3.3 V reset only). F32 page programming and full readback tested. See [CC2510](docs/CC2510.md). |
 | **Standard JTAG** | `GPIO16` (TMS), `GPIO17` (TCK), `GPIO15` (TDI), `GPIO7` (TDO) | Probe connect verified |
 | **TI cJTAG (OScan1) / CC26xx** | `GPIO16` (TMSC), `GPIO17` (TCKC), `GPIO6` (nRESET) | Generic `DAP_JTAG_Sequence` path verified on CC2640R2F (ICEPick/DAP/WUC erase, full readback, SRAM loader flashing); `DAP_Transfer` dispatch fix compiled, pending hardware re-verification |
 | **Telink SWire / TLSR8359** | `GPIO8` (SWS), `GPIO6` (nRESET) | Verified on TLSR8359F512ET32 for loopback, timeout, port exclusion, auto-reset, halt, ID read (`0x5562`/`0x01`), absolute-address 512 KiB Flash read, erase, write, and readback verification (supports `flash --unlock-protect` for volatile BP unlock & restore) |
@@ -101,10 +102,10 @@ gcc -std=c11 -Wall -Werror -Iprojects/esp32s3/main/swire tests/swire.c projects/
 
 ## Repository Layout
 
-- `projects/esp32s3/` — ESP32-S3 probe firmware (`cjtag/`, `swire/`, `partitions.csv`, `sdkconfig.defaults`)
-- `tools/` — Host utilities (`cjtag_diagnose.py`, `cjtag_target.py`, `cc26xx_flash.py`, `telink_sws.py`, `dap_check.py`, `dap_raw_probe.py`, `loaders/cc26x0_algo.inc`)
+- `projects/esp32s3/` — ESP32-S3 probe firmware (`cjtag/`, `ccdebug/`, `swire/`, `partitions.csv`, `sdkconfig.defaults`)
+- `tools/` — Host utilities (`cjtag_diagnose.py`, `cjtag_target.py`, `cc26xx_flash.py`, `cc2510.py`, `telink_sws.py`, `dap_check.py`, `dap_raw_probe.py`, `loaders/cc26x0_algo.inc`)
 - `tests/` — Offline Python and C unit tests
-- `docs/` — [Usage Guide (中文)](docs/ESP32S3-Guide.md), [CC26xx Guide (中文)](docs/ESP32S3-CC26xx.md), [SWire Guide (中文)](docs/ESP32S3-SWire.md)
+- `docs/` — [Usage Guide (中文)](docs/ESP32S3-Guide.md), [CC26xx Guide (中文)](docs/ESP32S3-CC26xx.md), [CC2510 Guide (中文)](docs/CC2510.md), [SWire Guide (中文)](docs/ESP32S3-SWire.md)
 - `.github/workflows/esp32s3-build.yml` — Automated tests and ESP32-S3 firmware build
 - Other upstream board projects retained unchanged: [bl616](projects/bl616/README.md), [HSLink-Lite](projects/HSLink-Lite/README.md), [HSLink-Pro](projects/HSLink-Pro/README.md)
 
@@ -114,6 +115,6 @@ This repository combines permissive upstream components with newly authored **`G
 
 - **Apache-2.0** ([LICENSE](LICENSE)): upstream CherryDAP, CherryUSB, CherryRB, and ARMmbed `DAP/`
 - **BSD-3-Clause**: `projects/esp32s3/main/cjtag/CJTAG_DP.c/.h` (`Copyright (c) 2025 runcheng,lu`), `tools/loaders/cc26x0_algo.inc` (`Copyright (c) 2017-2018 Texas Instruments Incorporated`)
-- **GPL-3.0-or-later** ([LICENSE-GPL-3.0](LICENSE-GPL-3.0)): `projects/esp32s3/main/swire/*`, `projects/esp32s3/main/cjtag/gpio_snapshot.c`, `tools/*.py`, `tests/*`
+- **GPL-3.0-or-later** ([LICENSE-GPL-3.0](LICENSE-GPL-3.0)): `projects/esp32s3/main/ccdebug/*`, `projects/esp32s3/main/swire/*`, `projects/esp32s3/main/cjtag/gpio_snapshot.c`, `tools/*.py`, `tests/*`
 
 Protocol references and full attribution are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This project does not claim originality for the cJTAG or Telink SWire protocols.

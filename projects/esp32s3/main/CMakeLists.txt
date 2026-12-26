@@ -4,6 +4,7 @@ file(GLOB_RECURSE SOURCES
     "usb2uart.c"
     "main.c"
     "cjtag/*.c"
+    "ccdebug/*.c"
     "swire/*.c"
     "../../../dap_main.c"
     "../../../DAP/Source/*.c"
@@ -13,6 +14,7 @@ file(GLOB_RECURSE SOURCES
 set(include_dirs 
     "."
     "cjtag"
+    "ccdebug"
     "swire"
     "../../../"
     "../../../DAP/Include"
