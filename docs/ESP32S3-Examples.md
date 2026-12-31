@@ -1,6 +1,6 @@
 # ESP32-S3 CherryDAP 端到端用例与排障速查
 
-本文档提供从零开始可复制执行的完整操作用例。接线细节、协议说明与完整参数分别见 [ESP32S3-Guide.md](ESP32S3-Guide.md)、[ESP32S3-CC26xx.md](ESP32S3-CC26xx.md) 与 [ESP32S3-SWire.md](ESP32S3-SWire.md)。
+本文档提供从零开始可复制执行的完整操作用例。接线细节、协议说明与完整参数分别见 [ESP32S3-Guide.md](ESP32S3-Guide.md)、[ESP32S3-CC26xx.md](ESP32S3-CC26xx.md)、[CC2510.md](CC2510.md)、[MSP430-SBW-BSL.md](MSP430-SBW-BSL.md) 与 [ESP32S3-SWire.md](ESP32S3-SWire.md)。
 
 > **通用前提**：所有 IO 均为 **3.3 V**；务必共地（`GND`）；`GPIO6`（`nRESET`）为多协议共用复位线，**一次只接一个目标板**。在仓库根目录运行以下命令前，请先执行 `pip install -r tools/requirements.txt`。
 
@@ -133,6 +133,29 @@ python tools/msp430.py production-program firmware.hex --id NODE-0001 --backup-d
 
 ---
 
+## 用例 6：TI CC2510（CC Debug）
+
+接线：`GPIO16 → P2_1`（DD），`GPIO17 → P2_2`（DC），`GPIO6 → RESET_N`（仅限专用 3.3 V 复位线），`GND → GND`。完整锁位刷新与擦除说明见 [CC2510.md](CC2510.md)。
+
+```powershell
+# 1. 查询探针 CC Debug 扩展
+python tools/cc2510.py info
+
+# 2. 识别芯片 ID 与锁定位状态（CC2510F32 常见返回 8104）
+python tools/cc2510.py id --drive-reset
+
+# 3. 备份主 Flash（按型号选 --kib 8 / 16 / 32）
+python tools/cc2510.py backup --kib 32 tag01.bin
+
+# 4. 烧录空片（更新已有固件加 --replace）并校验
+python tools/cc2510.py flash --drive-reset firmware.bin
+python tools/cc2510.py verify --kib 32 firmware.bin
+```
+
+> 若芯片处于锁定状态（`B6`），请先确认是否已授权整片擦除，再使用 `python tools/cc2510.py erase --drive-reset --confirm ERASE-F32`（探针不自动重试）。
+
+---
+
 ## 常见报错速查
 
 | 现象 | 常见原因与处理 |
@@ -145,3 +168,4 @@ python tools/msp430.py production-program firmware.hex --id NODE-0001 --backup-d
 | `CC26xx` 逐扇区擦除报 `0x00040102` | 目标处于保护/需整片擦除状态；确认备份后先跑 `cc26xx_flash.py erase --yes-erase` 再 `flash`。 |
 | 刷完目标不启动 | 运行 `python tools/telink_sws.py restart` 或给目标板重新上电。 |
 | `MSP430` 找不到设备或 ID 异常 | 检查 `GPIO11`（NRST）/ `GPIO12`（TEST）与共地，确认未与电池同时接 `3V3`。 |
+| `Invalid CC debug status`（CC2510） | 检查 `GPIO16/17/6` 接线与供电，重新确认 `id --drive-reset` 状态；不要把链路故障当成重新锁定或自动执行整片擦除。 |

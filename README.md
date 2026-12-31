@@ -2,9 +2,9 @@
 
 **中文** | [English](README_en.md)
 
-> A single-firmware **ESP32-S3** multi-protocol probe supporting ARM SWD, JTAG, TI cJTAG (CC26xx), TI MSP430 Spy-Bi-Wire/BSL, Telink SWire (TLSR8xxx), and USB-to-UART, with bundled host tools (no OpenOCD or XDS110 required). See [README_en.md](README_en.md) for the English version.
+> A single-firmware **ESP32-S3** multi-protocol probe supporting ARM SWD, JTAG, TI cJTAG (CC26xx), TI CC Debug (CC2510), TI MSP430 Spy-Bi-Wire/BSL, Telink SWire (TLSR8xxx), and USB-to-UART, with bundled host tools (no OpenOCD or XDS110 required). See [README_en.md](README_en.md) for the English version.
 
-随便找一块 **ESP32-S3** 开发板（4 MB / 8 MB / 16 MB Flash，无需 PSRAM），刷入本仓库的同一份固件，即可同时提供 **ARM SWD**、**标准 JTAG**、**TI cJTAG（CC26xx）**、**TI MSP430 SBW/BSL**、**Telink SWire（TLSR8xxx）** 和 **USB 转串口（CDC）**；配套主机工具开箱即用，无需另装 OpenOCD 或购买 XDS110。
+随便找一块 **ESP32-S3** 开发板（4 MB / 8 MB / 16 MB Flash，无需 PSRAM），刷入本仓库的同一份固件，即可同时提供 **ARM SWD**、**标准 JTAG**、**TI cJTAG（CC26xx）**、**TI CC Debug（CC2510）**、**TI MSP430 SBW/BSL**、**Telink SWire（TLSR8xxx）** 和 **USB 转串口（CDC）**；配套主机工具开箱即用，无需另装 OpenOCD 或购买 XDS110。
 
 本项目基于上游 [CherryDAP](https://github.com/cherry-embedded/CherryDAP)（CMSIS-DAP v2.1，WinUSB）、[CherryUSB](https://github.com/sakumisu/CherryUSB) 与 [ARMmbed DAPLink](https://github.com/ARMmbed/DAPLink) 扩展整理。
 
@@ -68,7 +68,21 @@ python tools/cc26xx_flash.py verify firmware.bin
 
 接线、WUC 整片擦除与完整说明见 [docs/ESP32S3-CC26xx.md](docs/ESP32S3-CC26xx.md)。
 
-### 4. 读取与烧录 Telink TLSR8xxx（SWire）
+### 4. 诊断与烧录 TI CC2510（CC Debug）
+
+仅用于专用 3.3 V `RESET_N` 引脚（不要与共享复位线同时连接多个目标）：
+
+```powershell
+python tools/cc2510.py info
+python tools/cc2510.py id --drive-reset
+python tools/cc2510.py backup --kib 32 tag01.bin
+python tools/cc2510.py flash --drive-reset firmware.bin
+python tools/cc2510.py verify --kib 32 firmware.bin
+```
+
+接线、锁位刷新与擦除说明见 [docs/CC2510.md](docs/CC2510.md)。
+
+### 5. 读取与烧录 Telink TLSR8xxx（SWire）
 
 ```powershell
 python tools/telink_sws.py info
@@ -79,7 +93,7 @@ python tools/telink_sws.py --reset verify original.bin
 
 接线、绝对地址读取修复及擦写安全校验见 [docs/ESP32S3-SWire.md](docs/ESP32S3-SWire.md)。
 
-### 5. 读取与烧录 TI MSP430（SBW / BSL）
+### 6. 读取与烧录 TI MSP430（SBW / BSL）
 
 ```powershell
 python tools/msp430.py info
@@ -101,7 +115,7 @@ python tools/msp430.py batch-program firmware.hex --ids-file ids.txt --backup-di
 
 接线、安全保护、协议和 BSL 说明见 [docs/MSP430-SBW-BSL.md](docs/MSP430-SBW-BSL.md)。该工具只选择产品名为 `CherryUSB CMSIS-DAP` 的原生 USB 接口，不会误选另一台同名 VID/PID 的调试器。
 
-### 6. 通用 CMSIS-DAP 自检
+### 7. 通用 CMSIS-DAP 自检
 
 ```powershell
 python tools/dap_raw_probe.py
@@ -116,8 +130,8 @@ python tools/dap_check.py   # 需要可选依赖 pyocd
 2. **TI CC2640R2F 备份 / 烧录 / 校验**（含 `0x00040102` 整片擦除排错）
 3. **Telink TLSR8359 备份 / `--unlock-protect` 解锁写保护烧录 / 校验**
 4. **普通 ARM SWD（pyOCD / OpenOCD）与 USB 转串口 CDC**
-5. **TI MSP430（SBW / 可选 ROM BSL）探测 / 备份 / 烧录 / 生产流程**
-5. **TI MSP430G2755 SBW 只读探测、整片备份与 InfoA 保护**（详见 [MSP430 指南](docs/MSP430-SBW-BSL.md)）
+5. **TI MSP430（SBW / 可选 ROM BSL）探测 / 备份 / InfoA 保护 / 烧录 / 生产流程**（详见 [MSP430 指南](docs/MSP430-SBW-BSL.md)）
+6. **TI CC2510（CC Debug）识别 / 备份 / F32 分页烧录 / 校验**（详见 [CC2510 指南](docs/CC2510.md)）
 
 ## 离线单元测试
 
@@ -146,4 +160,4 @@ gcc -std=c11 -Wall -Wextra -Werror -Iprojects/esp32s3/main tests/usb2uart_parity
 - **BSD-3-Clause**：`projects/esp32s3/main/cjtag/CJTAG_DP.c/.h`（`Copyright (c) 2025 runcheng,lu`）、`tools/loaders/cc26x0_algo.inc`（`Copyright (c) 2017-2018 Texas Instruments Incorporated`）
 - **GPL-3.0-or-later**（[LICENSE-GPL-3.0](LICENSE-GPL-3.0)）：`projects/esp32s3/main/ccdebug/*`、`projects/esp32s3/main/msp430/*`、`projects/esp32s3/main/usb2uart_parity.h`、`projects/esp32s3/main/swire/*`、`projects/esp32s3/main/cjtag/gpio_snapshot.c`、`tools/*.py`、`tests/*`
 
-完整版权矩阵与协议参考来源见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。本项目不宣称原创 cJTAG 或 Telink SWire 协议。
+完整版权矩阵与协议参考来源见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。本项目不宣称原创 cJTAG、CC Debug、MSP430 SBW 或 Telink SWire 协议。

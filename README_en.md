@@ -2,7 +2,7 @@
 
 [中文](README.md) | **English**
 
-Turn almost any **ESP32-S3** board (4 MB / 8 MB / 16 MB Flash, no PSRAM required) into a single-firmware, multi-protocol debug and flashing probe for **ARM SWD**, **JTAG**, **TI cJTAG (CC26xx)**, **TI MSP430 Spy-Bi-Wire/BSL**, **Telink SWire (TLSR8xxx)**, and **USB-to-UART** — with no OpenOCD or XDS110 required for the bundled target tools.
+Turn almost any **ESP32-S3** board (4 MB / 8 MB / 16 MB Flash, no PSRAM required) into a single-firmware, multi-protocol debug and flashing probe for **ARM SWD**, **JTAG**, **TI cJTAG (CC26xx)**, **TI CC Debug (CC2510)**, **TI MSP430 Spy-Bi-Wire/BSL**, **Telink SWire (TLSR8xxx)**, and **USB-to-UART** — with no OpenOCD or XDS110 required for the bundled target tools.
 
 Built on upstream [CherryDAP](https://github.com/cherry-embedded/CherryDAP) (CMSIS-DAP v2.1, WinUSB), [CherryUSB](https://github.com/sakumisu/CherryUSB), and [ARMmbed DAPLink](https://github.com/ARMmbed/DAPLink).
 
@@ -66,7 +66,21 @@ python tools/cc26xx_flash.py verify firmware.bin
 
 See [docs/ESP32S3-CC26xx.md](docs/ESP32S3-CC26xx.md) for wiring, WUC erase, and full options.
 
-### 4. Read / Flash Telink TLSR8xxx (SWire)
+### 4. Identify / Flash TI CC2510 (CC Debug)
+
+For targets with a dedicated 3.3 V `RESET_N` line only (do not share reset across multiple attached targets):
+
+```powershell
+python tools/cc2510.py info
+python tools/cc2510.py id --drive-reset
+python tools/cc2510.py backup --kib 32 tag01.bin
+python tools/cc2510.py flash --drive-reset firmware.bin
+python tools/cc2510.py verify --kib 32 firmware.bin
+```
+
+See [docs/CC2510.md](docs/CC2510.md) for wiring, lock-bit refresh, and erase details.
+
+### 5. Read / Flash Telink TLSR8xxx (SWire)
 
 ```powershell
 python tools/telink_sws.py info
@@ -77,7 +91,7 @@ python tools/telink_sws.py --reset verify original.bin
 
 See [docs/ESP32S3-SWire.md](docs/ESP32S3-SWire.md) for wiring, the absolute-address read fix, and Flash write safety checks.
 
-### 5. Read / Flash TI MSP430 (SBW / BSL)
+### 6. Read / Flash TI MSP430 (SBW / BSL)
 
 ```powershell
 python tools/msp430.py info
@@ -96,7 +110,7 @@ python tools/msp430.py batch-program firmware.hex --ids-file ids.txt --backup-di
 
 See [docs/MSP430-SBW-BSL.md](docs/MSP430-SBW-BSL.md) for wiring, safety interlocks, protocol details, and BSL usage. The host tool selects only the native USB interface whose product string is `CherryUSB CMSIS-DAP`, avoiding a different CMSIS-DAP device with the same VID/PID.
 
-### 6. General CMSIS-DAP Checks
+### 7. General CMSIS-DAP Checks
 
 ```powershell
 python tools/dap_raw_probe.py
@@ -111,8 +125,8 @@ Step-by-step copy-paste workflows, expected outputs, and a troubleshooting table
 2. **TI CC2640R2F backup / flash / verify** (including `0x00040102` WUC erase fallback)
 3. **Telink TLSR8359 backup / `--unlock-protect` flash / verify**
 4. **Standard ARM SWD (pyOCD / OpenOCD) & USB-UART CDC**
-5. **TI MSP430 (SBW / optional ROM BSL) probe / backup / flash / production flow**
-5. **TI MSP430G2755 SBW read-only probe, full backup, and InfoA protection** (see [MSP430 guide](docs/MSP430-SBW-BSL.md))
+5. **TI MSP430 (SBW / optional ROM BSL) probe / backup / InfoA protection / flash / production flow** (see [MSP430 guide](docs/MSP430-SBW-BSL.md))
+6. **TI CC2510 (CC Debug) identify / backup / F32 page program / verify** (see [CC2510 guide](docs/CC2510.md))
 
 ## Offline Tests
 
@@ -141,4 +155,4 @@ This repository combines permissive upstream components with newly authored **`G
 - **BSD-3-Clause**: `projects/esp32s3/main/cjtag/CJTAG_DP.c/.h` (`Copyright (c) 2025 runcheng,lu`), `tools/loaders/cc26x0_algo.inc` (`Copyright (c) 2017-2018 Texas Instruments Incorporated`)
 - **GPL-3.0-or-later** ([LICENSE-GPL-3.0](LICENSE-GPL-3.0)): `projects/esp32s3/main/ccdebug/*`, `projects/esp32s3/main/msp430/*`, `projects/esp32s3/main/usb2uart_parity.h`, `projects/esp32s3/main/swire/*`, `projects/esp32s3/main/cjtag/gpio_snapshot.c`, `tools/*.py`, `tests/*`
 
-Protocol references and full attribution are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This project does not claim originality for the cJTAG or Telink SWire protocols.
+Protocol references and full attribution are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This project does not claim originality for the cJTAG, CC Debug, MSP430 SBW, or Telink SWire protocols.
