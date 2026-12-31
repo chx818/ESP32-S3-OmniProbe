@@ -26,6 +26,8 @@ jobs:
         run: |
           gcc -std=c11 -Wall -Werror -Iprojects/esp32s3/main/swire tests/swire.c projects/esp32s3/main/swire/protocol.c -o swire-test
           ./swire-test
+          gcc -std=c11 -Wall -Wextra -Werror -Iprojects/esp32s3/main tests/usb2uart_parity.c -o parity-test
+          ./parity-test
 
   esp32s3-firmware:
     runs-on: ubuntu-latest
@@ -82,7 +84,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat <<'EOF' > release-notes.md
-          ESP32-S3 single-firmware multi-protocol debug & flash probe (**SWD + JTAG + TI cJTAG / CC26xx + Telink SWire / TLSR8xxx + USB2UART**).
+          ESP32-S3 single-firmware multi-protocol debug & flash probe (**SWD + JTAG + TI cJTAG / CC26xx + TI CC Debug / CC2510 + TI MSP430 SBW/BSL + Telink SWire / TLSR8xxx + USB2UART**).
 
           Works on **4 MB / 8 MB / 16 MB ESP32-S3** boards (no PSRAM required; compact `< 1.1 MB` partition layout).
 

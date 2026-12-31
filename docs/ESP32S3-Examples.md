@@ -21,7 +21,7 @@
    python tools/dap_raw_probe.py
    ```
 
-   正常应能看到探针枚举为 `0D28:0204`、固件版本 `esp32s3-multiprotocol-1.0.0`，以及 `SWD`、`JTAG`、`cJTAG` 三个端口均可连接。若已安装可选依赖 `pyocd`，也可运行：
+   正常应能看到探针枚举为 `0D28:0204`、固件版本 `esp32s3-multiprotocol-1.1.0`，以及 `SWD`、`JTAG`、`cJTAG` 三个端口均可连接。若已安装可选依赖 `pyocd`，也可运行：
 
    ```powershell
    python tools/dap_check.py
@@ -107,6 +107,32 @@ python tools/telink_sws.py restart
 
 ---
 
+## 用例 5：TI MSP430（SBW / 可选 ROM BSL）
+
+SBW 接线：`GPIO11 → NRST`（SBWTDIO），`GPIO12 → TEST`（SBWTCK），`GND → GND`（目标无电池且允许探针供电时再接 `3V3 → VCC`）。完整参数、InfoA-D 保护与 BSL 兜底见 [MSP430-SBW-BSL.md](MSP430-SBW-BSL.md)。
+
+```powershell
+# 1. 查询探针 MSP430 SBW 扩展
+python tools/msp430.py info
+
+# 2. 探测目标（G2x55 常见返回 JTAG ID 0x89 / Device ID 0x2955）
+python tools/msp430.py probe
+
+# 3. 备份完整主 Flash + Info 区
+python tools/msp430.py backup backup-msp430.bin
+
+# 4. 烧录演练与实际烧写（支持 .bin / .hex / .txt / .elf；InfoA 永不写入）
+python tools/msp430.py flash firmware.hex --dry-run
+python tools/msp430.py flash firmware.hex
+
+# 5. 单板生产流程（自动备份、节点 ID、校验、QA CSV）
+python tools/msp430.py production-program firmware.hex --id NODE-0001 --backup-dir backups
+```
+
+> 注意：`bsl-*` 命令需额外飞线 `GPIO4/5` 到目标 BSL 引脚，并安装 `tools/requirements.txt` 中的 `pyserial`。
+
+---
+
 ## 常见报错速查
 
 | 现象 | 常见原因与处理 |
@@ -118,3 +144,4 @@ python tools/telink_sws.py restart
 | `Flash write protection is active (SR1=0x2c)` | 芯片出厂开启了 BP 写保护；确认备份无误后给 `telink_sws.py flash` 加上 `--unlock-protect`。 |
 | `CC26xx` 逐扇区擦除报 `0x00040102` | 目标处于保护/需整片擦除状态；确认备份后先跑 `cc26xx_flash.py erase --yes-erase` 再 `flash`。 |
 | 刷完目标不启动 | 运行 `python tools/telink_sws.py restart` 或给目标板重新上电。 |
+| `MSP430` 找不到设备或 ID 异常 | 检查 `GPIO11`（NRST）/ `GPIO12`（TEST）与共地，确认未与电池同时接 `3V3`。 |

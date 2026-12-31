@@ -289,7 +289,7 @@ __STATIC_INLINE uint8_t DAP_GetTargetBoardNameString(char *str)
 */
 __STATIC_INLINE uint8_t DAP_GetProductFirmwareVersionString(char *str)
 {
-    static const char version[] = "esp32s3-multiprotocol-1.0.0";
+    static const char version[] = "esp32s3-multiprotocol-1.1.0";
     memcpy(str, version, sizeof(version));
     return sizeof(version);
 }

@@ -10,6 +10,7 @@
 #include "usb2uart.h"
 #include "swire.h"
 #include "ccdebug.h"
+#include "sbw.h"
 #include "usbd_core.h"
 #include "usbd_cdc.h"
 
@@ -20,6 +21,7 @@ void app_main() {
         chry_dap_handle();
         swire_poll();
         ccdebug_poll();
+        msp430_poll();
         chry_dap_usb2uart_handle();
     }
 }

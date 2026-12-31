@@ -2,5 +2,8 @@
 pyusb
 libusb-package
 
+# Needed for tools/msp430.py BSL commands (CDC 9600 8E1)
+pyserial
+
 # Optional: needed for tools/dap_check.py and CMSIS-DAP debugging
 # pyocd

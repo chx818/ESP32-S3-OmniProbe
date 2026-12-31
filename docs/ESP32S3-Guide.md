@@ -24,6 +24,8 @@
 | `nRESET` | GPIO6 | 开漏低有效，各协议共用，切勿同时连接两个目标板 |
 | UART `TX` | GPIO4 | 接目标 RX |
 | UART `RX` | GPIO5 | 接目标 TX |
+| MSP430 `SBWTDIO` / `NRST` | GPIO11 | 专用 Bank-0 双向 SBW 数据/复位 |
+| MSP430 `SBWTCK` / `TEST` | GPIO12 | 专用 Bank-0 SBW 时钟/测试 |
 
 > 电平为 3.3 V。目标板独立供电并与探针共地（GND）；若目标板无供电且明确允许 3.3 V 输入，再由探针 3V3 供电。切勿向 3.3 V 目标板或断电目标板灌入 5 V / 反向电压。
 
@@ -63,7 +65,7 @@ idf.py -p <PORT> fullclean build flash
 - SWD / JTAG / cJTAG / UART / nRESET：`projects/esp32s3/main/port_common.h`
 - Telink SWire：`projects/esp32s3/main/swire/swire.h`（`SWIRE_GPIO`）
 
-修改后重新编译并烧录即可。
+修改后重新编译并烧录即可。MSP430 专用引脚在 `projects/esp32s3/main/msp430/sbw.c` 的 `SBW_TDIO`/`SBW_TCK`。
 
 ## 工具脚本
 
@@ -79,6 +81,7 @@ pip install -r tools/requirements.txt
 - `tools/dap_check.py`：基于 pyOCD 的 CMSIS-DAP 冒烟测试（无需接目标板）
 - `tools/dap_raw_probe.py`：绕过 pyOCD，通过 `pyusb` 直接检查 USB 能力位与 `DAP_Connect` 端口
 - `tools/telink_sws.py`：Telink SWire（TLSR8359F512ET32）识别、备份、校验与烧录工具，详见 [ESP32S3-SWire.md](ESP32S3-SWire.md)
+- `tools/msp430.py`：TI MSP430 Spy-Bi-Wire 探测/备份/校验/整片或段级烧录（`.bin/.hex/.txt/.elf`）、InfoB 节点 ID、生产 QA 流程与 BSL 工具，详见 [MSP430-SBW-BSL.md](MSP430-SBW-BSL.md)
 
 ```powershell
 python tools/dap_check.py

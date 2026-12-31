@@ -6,6 +6,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "usb_log.h"
+#include "usb2uart_parity.h"
 
 #define PATTERN_CHR_NUM    (3)         /*!< Set the number of consecutive and identical characters received by receiver which defines a UART pattern*/
 #define EX_UART_NUM UART_NUM_1
@@ -14,6 +15,10 @@
 static const char *TAG = "usb2uart";
 static QueueHandle_t uart0_queue;
 static TaskHandle_t *uart_task_handle = NULL;
+
+_Static_assert((int)CHERRYDAP_UART_PARITY_NONE == (int)UART_PARITY_DISABLE, "parity NONE mapping");
+_Static_assert((int)CHERRYDAP_UART_PARITY_EVEN == (int)UART_PARITY_EVEN, "parity EVEN mapping");
+_Static_assert((int)CHERRYDAP_UART_PARITY_ODD == (int)UART_PARITY_ODD, "parity ODD mapping");
 
 void chry_dap_usb2uart_uart_config_callback(struct cdc_line_coding *line_coding);
 
@@ -152,8 +157,12 @@ void chry_dap_usb2uart_uart_config_callback(struct cdc_line_coding *line_coding)
     uart_config.baud_rate = line_coding->dwDTERate;
     uart_config.data_bits = line_coding->bDataBits ? line_coding->bDataBits - 5 : UART_DATA_8_BITS;
     uart_config.stop_bits = line_coding->bDataBits ? line_coding->bCharFormat + 1 : UART_STOP_BITS_1;
-    // uart_config.parity = line_coding->bParityType;
-    uart_config.parity = UART_PARITY_DISABLE;
+    int parity = cherrydap_uart_parity_from_cdc(line_coding->bParityType);
+    if (parity == CHERRYDAP_UART_PARITY_INVALID) {
+        USB_LOG_WRN("unsupported CDC parity %u, using none\r\n", line_coding->bParityType);
+        parity = CHERRYDAP_UART_PARITY_NONE;
+    }
+    uart_config.parity = (uart_parity_t)parity;
     uart_config.flow_ctrl = UART_HW_FLOWCTRL_DISABLE;
     uart_config.source_clk = UART_SCLK_APB;
     // uart_config.source_clk = UART_SCLK_DEFAULT;
