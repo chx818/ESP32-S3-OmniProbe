@@ -29,7 +29,7 @@ Built on upstream [CherryDAP](https://github.com/cherry-embedded/CherryDAP) (CMS
 
 The compact partition layout (`projects/esp32s3/partitions.csv`, `< 1.1 MB` total) fits **4 MB / 8 MB / 16 MB** ESP32-S3 boards (and 2 MB with `--flash_size detect`).
 
-**Option A — Prebuilt binaries from Releases**: download from [Releases](https://github.com/chx818/ESP32-S3-CherryDAP-cJTAG-SWire/releases/latest) (single merged file `CherryDAP-ESP32S3-merged.bin`, separate `.bin` files, and `SHA256SUMS.txt`):
+**Option A — Prebuilt binaries from Releases**: download from [Releases](https://github.com/chx818/ESP32-S3-OmniProbe/releases/latest) (single merged file `CherryDAP-ESP32S3-merged.bin`, separate `.bin` files, and `SHA256SUMS.txt`):
 
 ```powershell
 # Recommended: single merged image at 0x0

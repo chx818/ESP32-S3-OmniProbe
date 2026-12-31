@@ -31,7 +31,7 @@
 
 固件采用精简分区表（`projects/esp32s3/partitions.csv`，总占用 `< 1.1 MB`），直接适配常见 **4 MB / 8 MB / 16 MB** ESP32-S3（2 MB 配合 `--flash_size detect` 也可装下）。
 
-**方式 A — 直接刷写预编译固件**：前往 [Releases](https://github.com/chx818/ESP32-S3-CherryDAP-cJTAG-SWire/releases/latest) 下载固件（推荐直接用合并单文件 `CherryDAP-ESP32S3-merged.bin`，也提供分文件与 `SHA256SUMS.txt`）：
+**方式 A — 直接刷写预编译固件**：前往 [Releases](https://github.com/chx818/ESP32-S3-OmniProbe/releases/latest) 下载固件（推荐直接用合并单文件 `CherryDAP-ESP32S3-merged.bin`，也提供分文件与 `SHA256SUMS.txt`）：
 
 ```powershell
 # 推荐：合并单文件，从 0x0 直接刷入

@@ -8,7 +8,7 @@
 
 ## 用例 1：全新 ESP32-S3 刷成探针并自检
 
-1. 从 [Releases](https://github.com/chx818/ESP32-S3-CherryDAP-cJTAG-SWire/releases/latest) 下载 `CherryDAP-ESP32S3-merged.bin` 与 `SHA256SUMS.txt`。
+1. 从 [Releases](https://github.com/chx818/ESP32-S3-OmniProbe/releases/latest) 下载 `CherryDAP-ESP32S3-merged.bin` 与 `SHA256SUMS.txt`。
 2. 接到 ESP32-S3 的 **烧录串口**（如板载 CH343），从 `0x0` 一键刷入（适配 4 MB / 8 MB / 16 MB Flash，无需 PSRAM）：
 
    ```powershell
